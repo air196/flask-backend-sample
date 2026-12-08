@@ -163,6 +163,7 @@ def update_currencies_bg_task():
         asyncio.run(update_currencies())
     except Exception as ex:
         print(f'Ошибка обновления: {ex.__str__()}')
+        sentry_sdk.capture_exception(ex)
     else:
         print('Курсы валют обновлены успешно')
 
