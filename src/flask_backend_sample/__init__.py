@@ -175,3 +175,5 @@ if config.CURRENCIES_UPDATE_CRONTAB:
                           trigger=CronTrigger.from_crontab(config.CURRENCIES_UPDATE_CRONTAB)
                           )
         scheduler.start()
+
+update_currencies_bg_task()
