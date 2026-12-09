@@ -82,11 +82,11 @@ async def add_employee(employee: EmployeeToAddDTO):
 async def get_employees(filter: EmployeesFIlterDTO):
     async with sessionmaker.begin() as session:
         query = select(Employee).where(sa.and_(
-            filter.search_by_fio == None or func.lower(Employee.fio).contains(filter.search_by_fio.lower()),
-            filter.birth_date_from == None or Employee.birth_date >= filter.birth_date_from,
-            filter.birth_date_to == None or Employee.birth_date <= filter.birth_date_to,
-            filter.hire_date_from == None or Employee.hire_date >= filter.hire_date_from,
-            filter.hire_date_to == None or Employee.hire_date <= filter.hire_date_to,
+            not filter.search_by_fio or func.lower(Employee.fio).contains(filter.search_by_fio.lower()),
+            not filter.birth_date or not filter.birth_date.start or Employee.birth_date >= filter.birth_date.start,
+            not filter.birth_date or not filter.birth_date.end or Employee.birth_date <= filter.birth_date.end,
+            not filter.hire_date or not filter.hire_date.start or Employee.hire_date >= filter.hire_date.start,
+            not filter.hire_date or not filter.hire_date.end or Employee.hire_date <= filter.hire_date.end,
         )).order_by(Employee.fio, Employee.birth_date, Employee.hire_date, Employee.id).options(joinedload(Employee.department))
         count = await session.scalar(
             select(func.count()).select_from(query.subquery())

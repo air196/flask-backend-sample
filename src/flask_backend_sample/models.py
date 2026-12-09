@@ -28,6 +28,17 @@ class PaginatedResult[T](BaseModel):
     total_count: int
     
 
+class OptionalDatesRangeDTO(BaseModel):
+    start: Optional[date] = Field(default=None)
+    end: Optional[date] = Field(default=None)
+
+    @model_validator(mode='after')
+    def validate_dates(self: OptionalDatesRangeDTO):
+        if self.start and self.end and self.start > self.end:
+            raise ValueError('Дата начала не может превышать дату окончания') # ValidationError.from_exception_data(...)
+        return self
+    
+
 class OutputDTO(BaseModel):
     model_config = { 'from_attributes': True }
 
@@ -93,18 +104,9 @@ class EmployeeDTO(OutputDTO):
 
 class EmployeesFIlterDTO(BaseModel):
     search_by_fio: Optional[str] = Field(default=None)
-    birth_date_from: Optional[date] = Field(default=None)
-    birth_date_to: Optional[date] = Field(default=None)
-    hire_date_from: Optional[date] = Field(default=None)
-    hire_date_to: Optional[date] = Field(default=None)
+    birth_date: Optional[OptionalDatesRangeDTO] = Field(default=OptionalDatesRangeDTO())
+    hire_date: Optional[OptionalDatesRangeDTO] = Field(default=OptionalDatesRangeDTO())
     pagination: Pagination
-
-    @model_validator(mode='after')
-    def validate_dates(self: EmployeesFIlterDTO):
-        if self.birth_date_from and self.birth_date_to and self.birth_date_from > self.birth_date_to \
-        or self.hire_date_from and self.hire_date_to and self.hire_date_from > self.hire_date_to:
-            raise ValueError('Дата начала не может превышать дату окончания') # ValidationError.from_exception_data(...)
-        return self
 
 
 
