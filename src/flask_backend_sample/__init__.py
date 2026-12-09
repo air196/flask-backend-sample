@@ -177,4 +177,5 @@ if config.CURRENCIES_UPDATE_CRONTAB:
                           )
         scheduler.start()
 
-update_currencies_bg_task()
+if config.UPDATE_CURRENCIES_ON_STARTUP:
+    update_currencies_bg_task()
