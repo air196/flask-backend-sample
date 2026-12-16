@@ -7,7 +7,7 @@ from sqlalchemy.orm import joinedload
 
 from sqlalchemy.dialects.sqlite.aiosqlite import AsyncAdapt_aiosqlite_connection as SQLiteConnection
 
-from .models import PaginatedResult, EntitiesToRemoveDTO, DepartmentToAddDTO, Department, DepartmentDTO, DepartmentsFIlterDTO, EmployeeToAddDTO, Employee, EmployeeDTO, EmployeesFIlterDTO, Currency, CurrencyDTO, CurrenciesFilterDTO, CurrenciesResultDTO
+from .models import PaginatedResult, EntitiesToRemoveDTO, DepartmentToAddDTO, Department, DepartmentDTO, DepartmentsFilterDTO, EmployeeToAddDTO, Employee, EmployeeDTO, EmployeesFilterDTO, Currency, CurrencyDTO, CurrenciesFilterDTO, CurrenciesResultDTO
 
 from .errors import BadRequestException
 
@@ -41,7 +41,7 @@ async def add_department(department: DepartmentToAddDTO):
         return DepartmentDTO.model_validate(added_department)
     
 
-async def get_departments(filter: DepartmentsFIlterDTO):
+async def get_departments(filter: DepartmentsFilterDTO):
     async with sessionmaker.begin() as session:
         query = select(Department).where(
             filter.searchByName == None or func.lower(Department.name).contains(filter.searchByName.lower())
@@ -79,7 +79,7 @@ async def add_employee(employee: EmployeeToAddDTO):
         return EmployeeDTO.model_validate(added_employee)
     
 
-async def get_employees(filter: EmployeesFIlterDTO):
+async def get_employees(filter: EmployeesFilterDTO):
     async with sessionmaker.begin() as session:
         query = select(Employee).where(sa.and_(
             not filter.searchByFio or func.lower(Employee.fio).contains(filter.searchByFio.lower()),
@@ -91,7 +91,8 @@ async def get_employees(filter: EmployeesFIlterDTO):
         count = await session.scalar(
             select(func.count()).select_from(query.subquery())
         )
-        employees = await session.scalars(query.limit(filter.pagination.pageSize).offset(filter.pagination.pageSize*(filter.pagination.pageNumber-1))
+        employees = await session.scalars(
+            query.limit(filter.pagination.pageSize).offset(filter.pagination.pageSize*(filter.pagination.pageNumber-1))
         )
         return PaginatedResult[EmployeeDTO](
             data=[EmployeeDTO.model_validate(employee) for employee in employees.unique()],

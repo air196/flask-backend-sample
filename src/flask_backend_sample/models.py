@@ -76,7 +76,7 @@ class DepartmentDTO(OutputDTO):
         return int(sum(emp.salary for emp in self.employees) / len(self.employees))
 
 
-class DepartmentsFIlterDTO(BaseModel):
+class DepartmentsFilterDTO(BaseModel):
     searchByName: Optional[str] = Field(default=None)
     pagination: Optional[Pagination] = Field(default=None)
 
@@ -117,7 +117,7 @@ class EmployeeDTO(OutputDTO):
     department: Optional[DepartmentDTO] = Field(default=None)
 
 
-class EmployeesFIlterDTO(BaseModel):
+class EmployeesFilterDTO(BaseModel):
     searchByFio: Optional[str] = Field(default=None)
     birthDate: Optional[OptionalDatesRangeDTO] = Field(default=OptionalDatesRangeDTO)
     hireDate: Optional[OptionalDatesRangeDTO] = Field(default=OptionalDatesRangeDTO)

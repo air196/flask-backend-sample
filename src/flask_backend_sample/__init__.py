@@ -21,7 +21,7 @@ import sentry_sdk
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
-from .models import EntitiesToRemoveDTO, PaginatedResult, DepartmentToAddDTO, DepartmentDTO, DepartmentsFIlterDTO, EmployeeToAddDTO, EmployeeDTO, EmployeesFIlterDTO, CurrenciesFilterDTO, CurrenciesResultDTO
+from .models import EntitiesToRemoveDTO, PaginatedResult, DepartmentToAddDTO, DepartmentDTO, DepartmentsFilterDTO, EmployeeToAddDTO, EmployeeDTO, EmployeesFilterDTO, CurrenciesFilterDTO, CurrenciesResultDTO
 from .business import add_department, get_departments, remove_departments, add_employee, get_employees, remove_employees, get_currency_values, update_currencies
 
 
@@ -102,9 +102,9 @@ async def add_department_view(department: DepartmentToAddDTO):
         return (await add_department(department)).model_dump(mode='json')
 
 @emp_bp.route('/get_departments', methods=['POST'])
-@emp_bp.input(DepartmentsFIlterDTO, arg_name='filter')
+@emp_bp.input(DepartmentsFilterDTO, arg_name='filter')
 @emp_bp.output(PaginatedResult[DepartmentDTO])
-async def get_departments_view(filter: DepartmentsFIlterDTO):
+async def get_departments_view(filter: DepartmentsFilterDTO):
     with limiter.limit(GET_EMPLOYEES_DATA_LIMIT):
         return (await get_departments(filter)).model_dump(mode='json')
 
@@ -123,9 +123,9 @@ async def add_employee_view(employee: EmployeeToAddDTO):
         return (await add_employee(employee)).model_dump(mode='json')
 
 @emp_bp.route('/get_employees', methods=['POST'])
-@emp_bp.input(EmployeesFIlterDTO, arg_name='filter')
+@emp_bp.input(EmployeesFilterDTO, arg_name='filter')
 @emp_bp.output(PaginatedResult[EmployeeDTO])
-async def get_employees_view(filter: EmployeesFIlterDTO):
+async def get_employees_view(filter: EmployeesFilterDTO):
     with limiter.limit(GET_EMPLOYEES_DATA_LIMIT):
         return (await get_employees(filter)).model_dump(mode='json')
 

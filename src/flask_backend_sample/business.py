@@ -7,7 +7,7 @@ import xml.etree.ElementTree as xmlEtree
 
 from .errors import IntegrationException
 
-from .models import EntitiesToRemoveDTO, DepartmentToAddDTO, DepartmentsFIlterDTO, EmployeeToAddDTO, EmployeesFIlterDTO, CurrencyDTO, CurrenciesFilterDTO
+from .models import EntitiesToRemoveDTO, DepartmentToAddDTO, DepartmentsFilterDTO, EmployeeToAddDTO, EmployeesFilterDTO, CurrencyDTO, CurrenciesFilterDTO
 from .db import add_department as add_department_db, get_departments as get_departments_db, remove_departments as remove_departments_db, \
 add_employee as add_employee_db, get_employees as get_employees_db, remove_employees as remove_employees_db, \
 update_currencies as update_currencies_db, get_currency_values as get_currency_values_db, get_actual_currency_value as get_actual_currency_value_db
@@ -18,7 +18,7 @@ async def add_department(department: DepartmentToAddDTO):
     return await add_department_db(department)
 
 
-async def get_departments(filter: DepartmentsFIlterDTO):
+async def get_departments(filter: DepartmentsFilterDTO):
     return await get_departments_db(filter)
 
 
@@ -30,7 +30,7 @@ async def add_employee(employee: EmployeeToAddDTO):
     return await add_employee_db(employee)
 
 
-async def get_employees(filter: EmployeesFIlterDTO):
+async def get_employees(filter: EmployeesFilterDTO):
     return await get_employees_db(filter)
 
 
