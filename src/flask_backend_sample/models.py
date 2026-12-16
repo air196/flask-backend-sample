@@ -121,6 +121,7 @@ class EmployeesFilterDTO(BaseModel):
     searchByFio: Optional[str] = Field(default=None)
     birthDate: Optional[OptionalDatesRangeDTO] = Field(default=None)
     hireDate: Optional[OptionalDatesRangeDTO] = Field(default=None)
+    departments: Optional[list[int]] = Field(default=None)
     pagination: Pagination
 
 

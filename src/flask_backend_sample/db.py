@@ -87,6 +87,7 @@ async def get_employees(filter: EmployeesFilterDTO):
             not filter.birthDate or not filter.birthDate.end or Employee.birthDate <= filter.birthDate.end,
             not filter.hireDate or not filter.hireDate.start or Employee.hireDate >= filter.hireDate.start,
             not filter.hireDate or not filter.hireDate.end or Employee.hireDate <= filter.hireDate.end,
+            not filter.departments or len(filter.departments) == 0 or Employee.departmentId.in_(filter.departments),
         )).order_by(Employee.fio, Employee.birthDate, Employee.hireDate, Employee.id).options(joinedload(Employee.department))
         count = await session.scalar(
             select(func.count()).select_from(query.subquery())
