@@ -4,7 +4,7 @@ from datetime import date, timedelta
 import sqlalchemy as sa
 from sqlalchemy import MetaData, Column, Integer, Numeric, Unicode, Date, DateTime, Boolean, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, relationship as _relationship
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator, computed_field
 
 
 metadata = MetaData()
@@ -65,6 +65,15 @@ class DepartmentDTO(OutputDTO):
     name: str
 
     employees: list['EmployeeDTO'] = Field(default=[])
+
+    @computed_field
+    @property
+    def averageSalary(self) -> Optional[int]:
+        if not self.employees:
+            return None
+        if len(self.employees) == 0:
+            return 0
+        return int(sum(emp.salary for emp in self.employees) / len(self.employees))
 
 
 class DepartmentsFIlterDTO(BaseModel):
