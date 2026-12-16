@@ -37,6 +37,7 @@ app.config.from_mapping({
     'SECRET_KEY': config.APPLICATION_SECRET
 })
 app.url_map.strict_slashes = False
+app.json.ensure_ascii = False
 
 if config.CORS_ORIGINS:
     CORS(app, origins=config.CORS_ORIGINS.split(';'))
