@@ -44,17 +44,17 @@ async def add_department(department: DepartmentToAddDTO):
 async def get_departments(filter: DepartmentsFIlterDTO):
     async with sessionmaker.begin() as session:
         query = select(Department).where(
-            filter.search_by_name == None or func.lower(Department.name).contains(filter.search_by_name.lower())
+            filter.searchByName == None or func.lower(Department.name).contains(filter.searchByName.lower())
         ).order_by(Department.name).options(joinedload(Department.employees))
         count = await session.scalar(
             select(func.count()).select_from(query.subquery())
         )
         if filter.pagination:
-            query = query.limit(filter.pagination.page_size).offset(filter.pagination.page_size*(filter.pagination.page_num-1))
+            query = query.limit(filter.pagination.pageSize).offset(filter.pagination.pageSize*(filter.pagination.pageNumber-1))
         departments = await session.scalars(query)
         return PaginatedResult[DepartmentDTO](
             data=[DepartmentDTO.model_validate(department) for department in departments.unique()],
-            total_count=count
+            totalCount=count
         )
 
 
@@ -71,9 +71,9 @@ async def add_employee(employee: EmployeeToAddDTO):
         added_employee = await session.scalar(
             insert(Employee)
             .values(fio=employee.fio,
-                    department_id=employee.department_id,
-                    birth_date=employee.birth_date,
-                    hire_date=func.current_date()
+                    departmentId=employee.departmentId,
+                    birthDate=employee.birthDate,
+                    hireDate=func.current_date()
                     ).returning(Employee)
         )
         return EmployeeDTO.model_validate(added_employee)
@@ -82,20 +82,20 @@ async def add_employee(employee: EmployeeToAddDTO):
 async def get_employees(filter: EmployeesFIlterDTO):
     async with sessionmaker.begin() as session:
         query = select(Employee).where(sa.and_(
-            not filter.search_by_fio or func.lower(Employee.fio).contains(filter.search_by_fio.lower()),
-            not filter.birth_date or not filter.birth_date.start or Employee.birth_date >= filter.birth_date.start,
-            not filter.birth_date or not filter.birth_date.end or Employee.birth_date <= filter.birth_date.end,
-            not filter.hire_date or not filter.hire_date.start or Employee.hire_date >= filter.hire_date.start,
-            not filter.hire_date or not filter.hire_date.end or Employee.hire_date <= filter.hire_date.end,
-        )).order_by(Employee.fio, Employee.birth_date, Employee.hire_date, Employee.id).options(joinedload(Employee.department))
+            not filter.searchByFio or func.lower(Employee.fio).contains(filter.searchByFio.lower()),
+            not filter.birthDate or not filter.birthDate.start or Employee.birthDate >= filter.birthDate.start,
+            not filter.birthDate or not filter.birthDate.end or Employee.birthDate <= filter.birthDate.end,
+            not filter.hireDate or not filter.hireDate.start or Employee.hireDate >= filter.hireDate.start,
+            not filter.hireDate or not filter.hireDate.end or Employee.hireDate <= filter.hireDate.end,
+        )).order_by(Employee.fio, Employee.birthDate, Employee.hireDate, Employee.id).options(joinedload(Employee.department))
         count = await session.scalar(
             select(func.count()).select_from(query.subquery())
         )
-        employees = await session.scalars(query.limit(filter.pagination.page_size).offset(filter.pagination.page_size*(filter.pagination.page_num-1))
+        employees = await session.scalars(query.limit(filter.pagination.pageSize).offset(filter.pagination.pageSize*(filter.pagination.pageNumber-1))
         )
         return PaginatedResult[EmployeeDTO](
             data=[EmployeeDTO.model_validate(employee) for employee in employees.unique()],
-            total_count=count
+            totalCount=count
         )
 
 
@@ -117,12 +117,12 @@ async def update_currencies(currencies: list[CurrencyDTO]):
             updated_rows = (await session.execute(
                 update(Currency)
                 .where(sa.and_(Currency.code==cur.code, Currency.date==cur.date))
-                .values(value=cur.value, updated_at=updated_at)
+                .values(value=cur.value, updatedAt=updated_at)
             )).rowcount
             if updated_rows == 0:
                 await session.execute(
                     insert(Currency)
-                    .values(code=cur.code, date=cur.date, value=cur.value, updated_at=updated_at)
+                    .values(code=cur.code, date=cur.date, value=cur.value, updatedAt=updated_at)
                 )
 
             
@@ -132,8 +132,8 @@ async def get_currency_values(filter: CurrenciesFilterDTO):
             select(Currency)
             .where(sa.and_(
                 func.upper(Currency.code)==filter.code.upper(),
-                Currency.date>=filter.date_from,
-                Currency.date<=filter.date_to))
+                Currency.date>=filter.dateFrom,
+                Currency.date<=filter.dateTo))
             .order_by(Currency.code, Currency.date)
         )
         return CurrenciesResultDTO(results=[CurrencyDTO.model_validate(cur) for cur in currencies])

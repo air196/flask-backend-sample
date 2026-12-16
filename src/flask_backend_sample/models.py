@@ -19,13 +19,13 @@ def relationship(*args, **kwargs):
 
 
 class Pagination(BaseModel):
-    page_num: int = Field(gt=0, default=1)
-    page_size: int = Field(gt=0, le=50, default=10)
+    pageNumber: int = Field(gt=0, default=1)
+    pageSize: int = Field(gt=0, le=50, default=10)
 
 
 class PaginatedResult[T](BaseModel):
     data: list[T]
-    total_count: int
+    totalCount: int
     
 
 class OptionalDatesRangeDTO(BaseModel):
@@ -34,6 +34,8 @@ class OptionalDatesRangeDTO(BaseModel):
 
     @model_validator(mode='after')
     def validate_dates(self: OptionalDatesRangeDTO):
+        if not self.start and not self.end:
+            raise ValueError('Необходимо указать дату начала или дату окончания') # ValidationError.from_exception_data(...)
         if self.start and self.end and self.start > self.end:
             raise ValueError('Дата начала не может превышать дату окончания') # ValidationError.from_exception_data(...)
         return self
@@ -65,7 +67,7 @@ class DepartmentDTO(OutputDTO):
 
 
 class DepartmentsFIlterDTO(BaseModel):
-    search_by_name: Optional[str] = Field(default=None)
+    searchByName: Optional[str] = Field(default=None)
     pagination: Optional[Pagination] = Field(default=None)
 
 
@@ -80,32 +82,32 @@ class Employee(Base):
 
     id = Column(Integer, name='Ключ', primary_key=True)
     fio = Column(Unicode(255), name='ФИО', nullable=False)
-    birth_date = Column(Date, name='ДатаРождения', nullable=False)
-    hire_date = Column(Date, name='ДатаПриема', nullable=False)
-    department_id = Column(Integer, ForeignKey('Отдел.Ключ', name='сотрудник_отдел_fk', onupdate='RESTRICT', ondelete='RESTRICT', deferrable=False), name='КлючОтдела', nullable=False)
+    birthDate = Column(Date, name='ДатаРождения', nullable=False)
+    hireDate = Column(Date, name='ДатаПриема', nullable=False)
+    departmentId = Column(Integer, ForeignKey('Отдел.Ключ', name='сотрудник_отдел_fk', onupdate='RESTRICT', ondelete='RESTRICT', deferrable=False), name='КлючОтдела', nullable=False)
 
-    department = relationship(Department, foreign_keys=[department_id], uselist=False, viewonly=True)
+    department = relationship(Department, foreign_keys=[departmentId], uselist=False, viewonly=True)
 
 
 class EmployeeToAddDTO(BaseModel):
     fio: str = Field(min_length=1)
-    birth_date: date = Field(le=date.today())
-    department_id: int
+    birthDate: date = Field(le=date.today())
+    departmentId: int
 
 
 class EmployeeDTO(OutputDTO):
     id: int
     fio: str
-    birth_date: date
-    hire_date: date
+    birthDate: date
+    hireDate: date
 
     department: Optional[DepartmentDTO] = None
 
 
 class EmployeesFIlterDTO(BaseModel):
-    search_by_fio: Optional[str] = Field(default=None)
-    birth_date: Optional[OptionalDatesRangeDTO] = Field(default=OptionalDatesRangeDTO())
-    hire_date: Optional[OptionalDatesRangeDTO] = Field(default=OptionalDatesRangeDTO())
+    searchByFio: Optional[str] = Field(default=None)
+    birthDate: Optional[OptionalDatesRangeDTO] = Field(default=OptionalDatesRangeDTO)
+    hireDate: Optional[OptionalDatesRangeDTO] = Field(default=OptionalDatesRangeDTO)
     pagination: Pagination
 
 
@@ -117,7 +119,7 @@ class Currency(Base):
     code = Column(Unicode(255), name='Код', nullable=False)
     value = Column(Numeric(12,2), name='Курс', nullable=False)
     date = Column(Date, name='Дата', nullable=False)
-    updated_at = Column(DateTime, name='ДатаОбновления', nullable=False)
+    updatedAt = Column(DateTime, name='ДатаОбновления', nullable=False)
 
     __table_args__ = (
         UniqueConstraint('Код', 'Дата', name='курс_валюты_uk'),
@@ -132,12 +134,12 @@ class CurrencyDTO(OutputDTO):
 
 class CurrenciesFilterDTO(BaseModel):
     code: str
-    date_from: date = Field(le=date.today(), default=date.today().__add__(timedelta(days=-7)))
-    date_to: date = Field(le=date.today(), default=date.today())
+    dateFrom: date = Field(le=date.today(), default=date.today().__add__(timedelta(days=-7)))
+    dateTo: date = Field(le=date.today(), default=date.today())
 
     @model_validator(mode='after')
     def validate_dates(self: CurrenciesFilterDTO):
-        if self.date_from > self.date_to:
+        if self.dateFrom > self.dateTo:
             raise ValueError('Дата начала не может превышать дату окончания') # ValidationError.from_exception_data(...)
         return self
 
