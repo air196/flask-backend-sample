@@ -1,6 +1,7 @@
 from typing import Optional
 from datetime import date, timedelta
 
+import sqlalchemy as sa
 from sqlalchemy import MetaData, Column, Integer, Numeric, Unicode, Date, DateTime, Boolean, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, relationship as _relationship
 from pydantic import BaseModel, Field, model_validator
@@ -84,6 +85,7 @@ class Employee(Base):
     fio = Column(Unicode(255), name='ФИО', nullable=False)
     birthDate = Column(Date, name='ДатаРождения', nullable=False)
     hireDate = Column(Date, name='ДатаПриема', nullable=False)
+    salary = Column(Integer, name='Зарплата', nullable=False, server_default=sa.text('0'))
     departmentId = Column(Integer, ForeignKey('Отдел.Ключ', name='сотрудник_отдел_fk', onupdate='RESTRICT', ondelete='RESTRICT', deferrable=False), name='КлючОтдела', nullable=False)
 
     department = relationship(Department, foreign_keys=[departmentId], uselist=False, viewonly=True)
@@ -92,6 +94,7 @@ class Employee(Base):
 class EmployeeToAddDTO(BaseModel):
     fio: str = Field(min_length=1)
     birthDate: date = Field(le=date.today())
+    salary: int = Field(ge=0, le=10_000_000)
     departmentId: int
 
 
@@ -100,8 +103,9 @@ class EmployeeDTO(OutputDTO):
     fio: str
     birthDate: date
     hireDate: date
+    salary: int
 
-    department: Optional[DepartmentDTO] = None
+    department: Optional[DepartmentDTO] = Field(default=None)
 
 
 class EmployeesFIlterDTO(BaseModel):
