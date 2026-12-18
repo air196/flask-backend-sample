@@ -73,7 +73,8 @@ async def add_employee(employee: EmployeeToAddDTO):
             .values(fio=employee.fio,
                     departmentId=employee.departmentId,
                     birthDate=employee.birthDate,
-                    hireDate=func.current_date()
+                    hireDate=func.current_date(),
+                    salary=employee.salary
                     ).returning(Employee)
         )
         return EmployeeDTO.model_validate(added_employee)
