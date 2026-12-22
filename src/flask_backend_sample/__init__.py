@@ -45,7 +45,7 @@ if config.CORS_ORIGINS:
 if config.SENTRY_DNS:
     sentry_sdk.init(config.SENTRY_DNS)
 
-limiter = Limiter(get_remote_address, app=app, storage_uri='memory://')
+limiter = Limiter(get_remote_address, app=app, storage_uri='memory://', enabled=not config.DEBUG)
 
 
 @app.errorhandler(BadRequestException)
