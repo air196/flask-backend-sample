@@ -9,7 +9,7 @@ from sqlalchemy.dialects.sqlite.aiosqlite import AsyncAdapt_aiosqlite_connection
 
 from .models import PaginatedResult, EntitiesToRemoveDTO, DepartmentToAddDTO, Department, DepartmentDTO, DepartmentsFilterDTO, EmployeeToAddDTO, Employee, EmployeeDTO, EmployeesFilterDTO, Currency, CurrencyDTO, CurrenciesFilterDTO, CurrenciesResultDTO
 
-from .errors import BadRequestException
+from .errors import BadRequestException, EntityNotFoundException
 
 from config import DB_CONNECTION_STRING
 
@@ -33,6 +33,9 @@ sessionmaker = AsyncSessionMaker(engine, expire_on_commit=False)
 
 async def add_department(department: DepartmentToAddDTO):
     async with sessionmaker.begin() as session:
+        departments_count = await session.scalar(select(func.count()).select_from(Department).where(func.lower(Department.name) == department.name.lower()))
+        if departments_count > 0:
+            raise BadRequestException('Отдел с таким именем уже существует')
         added_department = await session.scalar(
             insert(Department)
             .values(name=department.name)
@@ -60,14 +63,20 @@ async def get_departments(filter: DepartmentsFilterDTO):
 
 async def remove_departments(departments: EntitiesToRemoveDTO):
     async with sessionmaker.begin() as session:
+        employees_count = await session.scalar(select(func.count()).select_from(Employee).where(Employee.departmentId.in_(departments.ids)))
+        if employees_count > 0:
+            raise BadRequestException('В некоторых отделах есть сотрудники')
         removed_rows = (await session.execute(delete(Department).where(Department.id.in_(departments.ids)))).rowcount
         if removed_rows != len(set(departments.ids)):
-            raise BadRequestException('Некоторые из указанных отделов не найдены')
+            raise EntityNotFoundException('Некоторые из указанных отделов не найдены')
 
 
     
 async def add_employee(employee: EmployeeToAddDTO):
     async with sessionmaker.begin() as session:
+        department = await session.scalar(select(Department).where(Department.id==employee.departmentId))
+        if not department:
+            raise EntityNotFoundException('Отдел указан неверно')
         added_employee = await session.scalar(
             insert(Employee)
             .values(fio=employee.fio,
