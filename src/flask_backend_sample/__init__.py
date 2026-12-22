@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import config
 
@@ -6,17 +6,15 @@ import asyncio
 
 from apiflask import APIFlask, APIBlueprint
 from flask import make_response
-from flask_limiter import Limiter, RateLimitExceeded
+from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
 from flask_cors import CORS
 
 from http import HTTPStatus
-from .errors import BadRequestException, EntityNotFoundException, IntegrationException
-from sqlalchemy.exc import StatementError
-from apiflask.exceptions import _ValidationError as ValidationError
 
 import sentry_sdk
+from .error_handling import register_error_handlers
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -47,36 +45,7 @@ if config.SENTRY_DNS:
 
 limiter = Limiter(get_remote_address, app=app, storage_uri='memory://', enabled=not config.DEBUG)
 
-
-@app.errorhandler(BadRequestException)
-def bad_request_error_handler(ex: BadRequestException):
-    return make_response(ex.__str__(), HTTPStatus.BAD_REQUEST)
-
-@app.errorhandler(RateLimitExceeded)
-def rate_limit_exceeded_error_handler(ex: RateLimitExceeded):
-    return make_response('Превышен лимит запросов. Пожалуйста, попробуйте позже.', HTTPStatus.TOO_MANY_REQUESTS)
-
-@app.errorhandler(EntityNotFoundException) # например, если не найден отдел по идентификатору -1, то считаем, что параметры запроса были переданы некорректно
-def entity_not_found_error_handler(ex: EntityNotFoundException):
-    return make_response(ex.__str__(), HTTPStatus.BAD_REQUEST)
-
-@app.errorhandler(ValidationError)
-def validation_error_handler(ex: ValidationError):
-    return make_response(ex.__dict__, ex.status_code)
-
-@app.errorhandler(StatementError)
-def statement_error_handler(ex: StatementError):
-    return make_response(ex.__str__(), HTTPStatus.BAD_REQUEST)
-
-@app.errorhandler(IntegrationException)
-def integration_error_handler(ex: IntegrationException):
-    sentry_sdk.capture_exception(ex)
-    return make_response(ex.__str__(), HTTPStatus.INTERNAL_SERVER_ERROR)
-
-@app.errorhandler(Exception)
-def error_handler(ex: Exception):
-    sentry_sdk.capture_exception(ex)
-    return make_response(ex.__str__(), HTTPStatus.INTERNAL_SERVER_ERROR)
+register_error_handlers(app)
 
 
 
