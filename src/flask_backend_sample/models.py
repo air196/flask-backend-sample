@@ -103,7 +103,7 @@ class Employee(Base):
 class EmployeeToAddDTO(BaseModel):
     fio: str = Field(min_length=1)
     birthDate: date = Field(le=date.today())
-    salary: int = Field(ge=0, le=10_000_000)
+    salary: int = Field(gt=0, le=10_000_000, default=50_000)
     departmentId: int
 
 
