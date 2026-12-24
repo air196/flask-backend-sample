@@ -117,11 +117,14 @@ class EmployeeDTO(OutputDTO):
     department: Optional[DepartmentDTO] = Field(default=None)
 
 
-class EmployeesFilterDTO(BaseModel):
+class EmployeesExportFilterDTO(BaseModel):
     searchByFio: Optional[str] = Field(default=None)
     birthDate: Optional[OptionalDatesRangeDTO] = Field(default=None)
     hireDate: Optional[OptionalDatesRangeDTO] = Field(default=None)
     departments: Optional[list[int]] = Field(default=None)
+
+
+class EmployeesFilterDTO(EmployeesExportFilterDTO):
     pagination: Pagination
 
 

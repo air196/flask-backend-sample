@@ -7,7 +7,12 @@ from sqlalchemy.orm import joinedload
 
 from sqlalchemy.dialects.sqlite.aiosqlite import AsyncAdapt_aiosqlite_connection as SQLiteConnection
 
-from .models import PaginatedResult, EntitiesToRemoveDTO, DepartmentToAddDTO, Department, DepartmentDTO, DepartmentsFilterDTO, EmployeeToAddDTO, Employee, EmployeeDTO, EmployeesFilterDTO, Currency, CurrencyDTO, CurrenciesFilterDTO, CurrenciesResultDTO
+from .models import (
+    PaginatedResult, EntitiesToRemoveDTO, 
+    DepartmentToAddDTO, Department, DepartmentDTO, DepartmentsFilterDTO, 
+    EmployeeToAddDTO, Employee, EmployeeDTO, EmployeesFilterDTO, EmployeesExportFilterDTO,
+    Currency, CurrencyDTO, CurrenciesFilterDTO, CurrenciesResultDTO
+)
 
 from .errors import BadRequestException, EntityNotFoundException
 
@@ -89,9 +94,8 @@ async def add_employee(employee: EmployeeToAddDTO):
         return EmployeeDTO.model_validate(added_employee)
     
 
-async def get_employees(filter: EmployeesFilterDTO):
-    async with sessionmaker.begin() as session:
-        query = select(Employee).where(sa.and_(
+def __get_employees_query__(filter: EmployeesFilterDTO | EmployeesExportFilterDTO):
+    return select(Employee).where(sa.and_(
             not filter.searchByFio or func.lower(Employee.fio).contains(filter.searchByFio.lower()),
             not filter.birthDate or not filter.birthDate.start or Employee.birthDate >= filter.birthDate.start,
             not filter.birthDate or not filter.birthDate.end or Employee.birthDate <= filter.birthDate.end,
@@ -99,6 +103,11 @@ async def get_employees(filter: EmployeesFilterDTO):
             not filter.hireDate or not filter.hireDate.end or Employee.hireDate <= filter.hireDate.end,
             not filter.departments or len(filter.departments) == 0 or Employee.departmentId.in_(filter.departments),
         )).order_by(Employee.fio, Employee.birthDate, Employee.hireDate, Employee.id).options(joinedload(Employee.department))
+
+
+async def get_employees(filter: EmployeesFilterDTO):
+    async with sessionmaker.begin() as session:
+        query = __get_employees_query__(filter)
         count = await session.scalar(
             select(func.count()).select_from(query.subquery())
         )
@@ -109,6 +118,13 @@ async def get_employees(filter: EmployeesFilterDTO):
             data=[EmployeeDTO.model_validate(employee) for employee in employees.unique()],
             totalCount=count
         )
+
+
+async def get_employees_export_data(filter: EmployeesExportFilterDTO):
+    async with sessionmaker.begin() as session:
+        query = __get_employees_query__(filter)
+        employees = await session.scalars(query)
+        return [EmployeeDTO.model_validate(employee) for employee in employees.unique()]
 
 
 async def remove_employees(employees: EntitiesToRemoveDTO):

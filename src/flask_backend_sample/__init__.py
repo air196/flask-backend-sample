@@ -5,9 +5,12 @@ import config
 import asyncio
 
 from apiflask import APIFlask, APIBlueprint
-from flask import make_response
+from apiflask.schemas import FileSchema
+from flask import make_response, send_file
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+
+import mimetypes
 
 from flask_cors import CORS
 
@@ -19,8 +22,13 @@ from .error_handling import register_error_handlers
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
-from .models import EntitiesToRemoveDTO, PaginatedResult, DepartmentToAddDTO, DepartmentDTO, DepartmentsFilterDTO, EmployeeToAddDTO, EmployeeDTO, EmployeesFilterDTO, CurrenciesFilterDTO, CurrenciesResultDTO
-from .business import add_department, get_departments, remove_departments, add_employee, get_employees, remove_employees, get_currency_values, update_currencies
+from .models import (
+    EntitiesToRemoveDTO, PaginatedResult,
+    DepartmentToAddDTO, DepartmentDTO, DepartmentsFilterDTO,
+    EmployeeToAddDTO, EmployeeDTO, EmployeesFilterDTO, EmployeesExportFilterDTO,
+    CurrenciesFilterDTO, CurrenciesResultDTO
+)
+from .business import add_department, get_departments, remove_departments, add_employee, get_employees, export_employees, remove_employees, get_currency_values, update_currencies
 
 
 app = APIFlask(__name__
@@ -37,8 +45,10 @@ app.config.from_mapping({
 app.url_map.strict_slashes = False
 app.json.ensure_ascii = False
 
-if config.CORS_ORIGINS:
-    CORS(app, origins=config.CORS_ORIGINS.split(';'))
+CORS(app,
+     origins=[] if not config.CORS_ORIGINS else config.CORS_ORIGINS.split(';'),
+     expose_headers=['Content-Disposition']
+     )
 
 if config.SENTRY_DNS:
     sentry_sdk.init(config.SENTRY_DNS)
@@ -97,6 +107,17 @@ async def add_employee_view(employee: EmployeeToAddDTO):
 async def get_employees_view(filter: EmployeesFilterDTO):
     with limiter.limit(GET_EMPLOYEES_DATA_LIMIT):
         return (await get_employees(filter)).model_dump(mode='json')
+
+EXPORT_EMPLOYEES_FILENAME = 'сотрудники.xlsx'
+EXPORT_EMPLOYEES_MIMETYPE = mimetypes.guess_type(EXPORT_EMPLOYEES_FILENAME)[0]
+
+@emp_bp.route('/export_employees', methods=['POST'])
+@emp_bp.input(EmployeesExportFilterDTO, arg_name='filter')
+@emp_bp.output(FileSchema, content_type=EXPORT_EMPLOYEES_MIMETYPE)
+async def export_employees_view(filter: EmployeesExportFilterDTO):
+    with limiter.limit(GET_EMPLOYEES_DATA_LIMIT):
+        filedata = await export_employees(filter)
+        return send_file(filedata, mimetype=EXPORT_EMPLOYEES_MIMETYPE, as_attachment=True, download_name=EXPORT_EMPLOYEES_FILENAME)
 
 @emp_bp.route('/remove_employees', methods=['POST'])
 @emp_bp.input(EntitiesToRemoveDTO, arg_name='employees_to_remove')
